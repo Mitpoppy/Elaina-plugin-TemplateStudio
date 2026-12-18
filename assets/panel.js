@@ -777,7 +777,6 @@ async function testSend() {
       }),
     });
     toast('已发送到群 ' + groupId);
-    if (data.response && data.response.code) toast(`平台返回 code=${data.response.code} ${data.response.message || ''}`, true);
   } catch (e) {
     toast('发送失败: ' + e.message, true);
   } finally {

@@ -222,7 +222,7 @@ async def _groups(request):
                     logsvc.query_data,
                     'SELECT group_id, group_name, group_member_num, in_group, is_admin, '
                     'allow_proactive_msg FROM groups_users '
-                    "WHERE group_id != '' LIMIT 500",
+                    "WHERE group_id != '' AND in_group=1 ORDER BY allow_proactive_msg DESC, group_id LIMIT 500",
                     (),
                 )
                 for row in rows or []:
@@ -281,13 +281,15 @@ async def _send(request):
         log.error('发送模板失败: %s', e)
         return _fail(f'发送异常: {e}', status=500)
     if not ok:
-        code = data.get('code') if isinstance(data, dict) else None
+        code = str(data.get('err_code', data.get('code', '')) if isinstance(data, dict) else '')
         hint = ''
-        if code == 40034105:
+        if code == '40034105':
             hint = '（该群未开启主动消息权限，只能在收到消息后被动回复）'
-        elif code == 40034127:
+        elif code == '40034127':
             hint = '（机器人没有该群的 Markdown 模板权限，改用 msg_type=0 纯文本发送）'
-        elif code == 11255:
+        elif code in ('40011026', '40034101', '40054003'):
+            hint = '（机器人已不在该群，请重新选择群）'
+        elif code in ('40011028', '11255'):
             hint = '（群/用户已注销或 ID 不对）'
         return _fail(f'发送失败 {code}: {data} {hint}', status=502, code='SEND_FAILED')
     return _ok({'ok': True, 'response': data, 'payload': payload})
